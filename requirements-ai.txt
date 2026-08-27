@@ -1,0 +1,16 @@
+# Optional: semantic (embedding-based) near-duplicate note detection.
+#
+# Catches copy-forwarded Epic notes that fuzzy string matching misses (same narrative,
+# updated vitals/dates/values), by comparing paragraph meaning instead of raw text.
+# Runs fully offline after the first model download — same story as spaCy in requirements.txt.
+#
+# ONNX-based (via fastembed), no torch — small footprint, and works on the same
+# Mac/Windows/Linux targets as the rest of this tool.
+#
+# Install:
+#   .venv/bin/pip install -r requirements-ai.txt        # macOS/Linux
+#   .venv\Scripts\pip.exe install -r requirements-ai.txt # Windows
+#
+# Then set "semantic_dedup": {"enabled": true, ...} in config.json.
+fastembed>=0.3.0
+numpy>=1.24.0

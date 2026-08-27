@@ -113,5 +113,12 @@
     },
     "nlp_allow_list": [
         "clevidipine", "precedex", "seroquel", "keppra", "gcs", "evd", "tpa", "tnk", "sah", "tbi", "ards"
-    ]
+    ],
+    "nlp_low_confidence_threshold": 0.6,
+    "semantic_dedup": {
+        "enabled": false,
+        "model_name": "BAAI/bge-small-en-v1.5",
+        "similarity_threshold": 0.92,
+        "min_chars": 100
+    }
 }
