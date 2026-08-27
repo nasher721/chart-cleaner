@@ -110,6 +110,7 @@ Every `*.txt` in that directory is processed. Outputs go under `cleaned_charts/`
 | `-d`, `--dir` | Path to a directory of `.txt` files. |
 | `-o`, `--out` | Output directory for file/dir modes (default: `cleaned_charts`). |
 | `--no-wrap` | Omit the `<patient_chart>` wrapper; plain cleaned text only. |
+| `--report` | Counts-only cleaning summary (no PHI/patient text): what was removed/redacted, by category. File/dir modes write `<name>_report.json` next to the cleaned output; clipboard mode prints it. |
 | `-h`, `--help` | Show help. |
 
 Direct Python (after venv exists):
@@ -177,6 +178,8 @@ Place **`config.json` next to `medical_cleaner.py`**. The file must include thes
 |-----|---------|
 | `duplicate_note_detection` | `enabled` (default true), `split_pattern`, `min_body_chars`, `similarity_threshold` — fold near-duplicate Epic note blocks (uses fuzzy match on note bodies). |
 | `nlp_allow_list` | Lowercase tokens Presidio should **not** redact as person names (e.g. drug names that look like people). |
+| `nlp_low_confidence_threshold` | Default `0.6`. Presidio hits scoring below this are still redacted (never leaked) but counted separately as `low_confidence_count` in the `--report` output, so borderline calls are easy to spot-check. |
+| `semantic_dedup` | Default disabled. `enabled`, `model_name` (default `BAAI/bge-small-en-v1.5`), `similarity_threshold` (default `0.92`), `min_chars` — when enabled, paragraph deduplication compares **meaning** via a local embedding model instead of raw string similarity, so a copy-forwarded note with updated vitals/dates is still caught. Requires `pip install -r requirements-ai.txt` (see below); falls back to fuzzy-only matching with a warning if the package isn't installed. Fully offline after the first model download. |
 
 Invalid JSON or missing required keys causes a clear error and exit.
 
@@ -191,7 +194,7 @@ Invalid JSON or missing required keys causes a clear error and exit.
 5. Apply `literal_replacements`.
 6. Trim trailing spaces; collapse excessive blank lines.
 7. **Duplicate note** folding (if enabled).
-8. **Fuzzy paragraph** deduplication (similar paragraphs collapsed).
+8. **Paragraph deduplication** — fuzzy string matching by default, or local **semantic (embedding-based)** matching if `semantic_dedup.enabled` is set (catches copy-forwarded notes with updated vitals/dates that fuzzy matching misses).
 9. Promote `clinical_headers` to `## …`; normalize simple bullet prefixes.
 10. Optionally wrap in `<patient_chart>…</patient_chart>`.
 
@@ -214,6 +217,8 @@ Invalid JSON or missing required keys causes a clear error and exit.
 
 This tool **reduces** obvious PHI and EMR noise; it is **not** a guarantee of de-identification under HIPAA or other rules. **You** are responsible for what you paste, store, or send to third parties. Review output before sharing. Adjust `config.json` and Presidio settings for your institution’s policy.
 
+`--report` output (and the optional semantic dedup model) contain **counts and similarity scores only** — never the patient text or redacted values themselves — so a `_report.json` file is safe to keep or share for an audit trail even though the cleaned chart itself may still need review.
+
 ---
 
 ## Project layout (reference)
@@ -222,6 +227,7 @@ This tool **reduces** obvious PHI and EMR noise; it is **not** a guarantee of de
 medical_cleaner.py      # CLI entrypoint
 config.json             # Rules and optional NLP allow-list
 requirements.txt        # Python dependencies
+requirements-ai.txt     # Optional: semantic (embedding-based) dedup dependencies
 
 install.sh              # macOS / Linux venv setup
 clean-chart             # macOS/Linux launcher
